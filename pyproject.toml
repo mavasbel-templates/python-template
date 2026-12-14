@@ -1,0 +1,62 @@
+[project]
+name = "python-template"
+version = "0.1.0"
+description = "Gated Python starter template (placeholder)"
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.13,<3.14"
+dependencies = []
+
+[project.scripts]
+python-template = "python_template.__main__:main"
+
+[dependency-groups]
+dev = [
+  "pytest==9.2.0",
+  "coverage==7.18.0",
+  "ruff==0.17.7",
+  "mypy==2.4.1",
+  "mutmut==3.10.0",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/python_template"]
+
+[tool.ruff]
+target-version = "py313"
+line-length = 88
+extend-exclude = ["mutants", ".venv"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.mypy]
+strict = true
+python_version = "3.13"
+explicit_package_bases = true
+mypy_path = "src"
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+ignore_errors = false
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.coverage.run]
+source = ["python_template"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 100
+show_missing = true
+skip_covered = false
+
+[tool.mutmut]
+paths_to_mutate = ["src/python_template"]
+tests_dir = ["tests"]
