@@ -1,5 +1,5 @@
 """Python template package."""
 
-from python_template.greeter import BlankNameError, greet
+from python_template.core.greeter import BlankNameError, clean_name
 
-__all__ = ["BlankNameError", "greet"]
+__all__ = ["BlankNameError", "clean_name"]

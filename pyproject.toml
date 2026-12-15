@@ -57,6 +57,12 @@ fail_under = 100
 show_missing = true
 skip_covered = false
 
+# Default table = unit tier; scripts/mutation.py rewrites it per tier in a copy.
 [tool.mutmut]
-paths_to_mutate = ["src/python_template"]
-tests_dir = ["tests"]
+source_paths = ["src/python_template"]
+pytest_add_cli_args_test_selection = ["tests/unit"]
+only_mutate = [
+  "src/python_template/core/*",
+  "src/python_template/ports/*",
+  "src/python_template/adapters/*",
+]
