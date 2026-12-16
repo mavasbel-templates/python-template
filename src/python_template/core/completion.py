@@ -52,7 +52,7 @@ def parse_response(data: Any) -> CompletionResponse:
         text, stop_reason = data["text"], data["stop_reason"]
         tokens_in = data["usage"]["input_tokens"]
         tokens_out = data["usage"]["output_tokens"]
-    except (TypeError, KeyError):
+    except TypeError, KeyError:
         raise BadInputError("error.malformed_completion") from None
     if not (
         isinstance(text, str)

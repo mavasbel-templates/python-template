@@ -33,7 +33,7 @@ class FileObjectStore:
         body = path.read_bytes()
         try:
             content_type = json.loads(_meta(path).read_bytes())["content_type"]
-        except (OSError, ValueError, TypeError, KeyError):
+        except OSError, ValueError, TypeError, KeyError:
             content_type = None
         if not isinstance(content_type, str):
             raise BadInputError(

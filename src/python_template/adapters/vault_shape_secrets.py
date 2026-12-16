@@ -35,7 +35,7 @@ class VaultShapeSecrets:
             raise MissingError("error.missing_secret", name=name)
         try:
             values = document[path]["data"]["data"]
-        except (TypeError, KeyError):
+        except TypeError, KeyError:
             raise BadInputError("error.malformed_secrets") from None
         if not isinstance(values, dict):
             raise BadInputError("error.malformed_secrets")

@@ -31,7 +31,7 @@ class FixtureCompletion:
             try:
                 entry = json.loads(line)
                 matched, response = entry["match"] == prompt, entry["response"]
-            except (ValueError, TypeError, KeyError):
+            except ValueError, TypeError, KeyError:
                 raise BadInputError(
                     "error.malformed_fixture", line=str(number)
                 ) from None
