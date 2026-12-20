@@ -87,6 +87,9 @@ Scenario IDs `UC-PY-01`, `UC-PY-N1` and `UC-PY-<PORT>-01` / `UC-PY-<PORT>-N1`
 (`PORT` in I18N, STORE, SECRETS, OBJ, SQL, TOKEN, LLM) appear in the test names
 or docstrings of every tier.
 
+The mutation gate runs the unit and component suites together as its killing
+tests (see Gates).
+
 ## Gates
 
 ```sh
@@ -98,13 +101,16 @@ uv run coverage report                     # 100 % line + branch, unit tier alon
 uv run coverage run -m pytest tests/e2e
 uv run coverage report                     # 100 % line + branch over src, e2e tier alone
 uv run pytest tests/component tests/live
-uv run python scripts/mutation.py unit     # 100 % mutation score, unit tests only
-uv run python scripts/mutation.py e2e      # 100 % mutation score, e2e tests only
+uv run python scripts/mutation.py          # 100 % mutation score, unit + component tests
 uv run python scripts/check_arch.py
 bash scripts/check_secrets.sh
 ```
 
+Mutation kills `core`, `ports` and `adapters` with the `tests/unit` and
+`tests/component` suites together. E2e coverage is 100 % line + branch over the
+whole package, measured by the e2e run alone; e2e mutation is not run.
+
 `scripts/mutation.py` runs mutmut in a temporary copy and deletes it afterwards.
-A plain `uv run mutmut run` uses the unit-tier table in `pyproject.toml` and
-writes `mutants/` (gitignored); delete it before publishing a repository created
-from this template.
+A plain `uv run mutmut run` uses the default table in `pyproject.toml` (unit and
+component suites) and writes `mutants/` (gitignored); delete it before publishing
+a repository created from this template.

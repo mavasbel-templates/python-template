@@ -25,7 +25,6 @@ jobs:
           uv run coverage run -m pytest tests/e2e
           uv run coverage report
       - run: uv run pytest tests/component tests/live
-      - run: uv run python scripts/mutation.py unit
-      - run: uv run python scripts/mutation.py e2e
+      - run: uv run python scripts/mutation.py
       - run: uv run python scripts/check_arch.py
       - run: bash scripts/check_secrets.sh

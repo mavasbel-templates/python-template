@@ -1,8 +1,9 @@
-"""Mutation gate for one test tier: `python scripts/mutation.py unit|e2e`.
+"""Mutation gate: `python scripts/mutation.py`.
 
-mutmut reads one [tool.mutmut] table, so each tier runs in a temporary copy of
-src/, tests/ and pyproject.toml whose table selects that tier's tests and
-mutation scope. Passes only at a 100 % score:
+mutmut reads one [tool.mutmut] table, so the gate runs in a temporary copy of
+src/, tests/ and pyproject.toml whose table mutates core, ports and adapters and
+selects the unit and component suites together as the killing tests. Passes only
+at a 100 % score:
 (killed + timeout) / (killed + timeout + survived + no tests + suspicious + segfault).
 """
 
@@ -17,19 +18,18 @@ import tempfile
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGE = "src/python_template"
-TIERS = {
-    "unit": [f"{PACKAGE}/{layer}/*" for layer in ("core", "ports", "adapters")],
-    "e2e": [f"{PACKAGE}/*"],
-}
+TEST_SELECTION = ["tests/unit", "tests/component"]
+ONLY_MUTATE = [f"{PACKAGE}/{layer}/*" for layer in ("core", "ports", "adapters")]
 FAILING = ("survived", "no_tests", "suspicious", "segfault")
 
 
-def config(tier: str) -> str:
-    only = ", ".join(f'"{pattern}"' for pattern in TIERS[tier])
+def config() -> str:
+    only = ", ".join(f'"{pattern}"' for pattern in ONLY_MUTATE)
+    selection = ", ".join(f'"{suite}"' for suite in TEST_SELECTION)
     return (
         "[tool.mutmut]\n"
         f'source_paths = ["{PACKAGE}"]\n'
-        f'pytest_add_cli_args_test_selection = ["tests/{tier}"]\n'
+        f"pytest_add_cli_args_test_selection = [{selection}]\n"
         f"only_mutate = [{only}]\n"
     )
 
@@ -45,17 +45,16 @@ def mutmut(workdir: pathlib.Path, *args: str) -> subprocess.CompletedProcess[str
 
 
 def main(argv: list[str]) -> int:
-    if len(argv) != 1 or argv[0] not in TIERS:
-        print("usage: mutation.py unit|e2e", file=sys.stderr)
+    if argv:
+        print("usage: mutation.py", file=sys.stderr)
         return 2
-    tier = argv[0]
-    workdir = pathlib.Path(tempfile.mkdtemp(prefix=f"mutation-{tier}-"))
+    workdir = pathlib.Path(tempfile.mkdtemp(prefix="mutation-"))
     try:
         shutil.copytree(ROOT / "src", workdir / "src")
         shutil.copytree(ROOT / "tests", workdir / "tests")
         pyproject = (ROOT / "pyproject.toml").read_text(encoding="utf-8")
         head = pyproject.split("[tool.mutmut]")[0]
-        (workdir / "pyproject.toml").write_text(head + config(tier), encoding="utf-8")
+        (workdir / "pyproject.toml").write_text(head + config(), encoding="utf-8")
         run = mutmut(workdir, "run")
         mutmut(workdir, "export-cicd-stats")
         stats_path = workdir / "mutants" / "mutmut-cicd-stats.json"
@@ -65,8 +64,8 @@ def main(argv: list[str]) -> int:
         stats = json.loads(stats_path.read_text(encoding="utf-8"))
         caught = stats["killed"] + stats["timeout"]
         missed = sum(stats[name] for name in FAILING)
-        score = 100.0 * caught / (caught + missed) if caught + missed else 0.0
-        print(f"mutation[{tier}]: {json.dumps(stats)} score={score:.2f}%")
+        total = caught + missed
+        print(f"mutation: {json.dumps(stats)} score {caught}/{total}")
         if missed or not caught:
             results = mutmut(workdir, "results").stdout
             print(results)

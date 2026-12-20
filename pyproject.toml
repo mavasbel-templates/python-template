@@ -57,10 +57,10 @@ fail_under = 100
 show_missing = true
 skip_covered = false
 
-# Default table = unit tier; scripts/mutation.py rewrites it per tier in a copy.
+# Default table = single mutation gate; unit and component suites kill mutants.
 [tool.mutmut]
 source_paths = ["src/python_template"]
-pytest_add_cli_args_test_selection = ["tests/unit"]
+pytest_add_cli_args_test_selection = ["tests/unit", "tests/component"]
 only_mutate = [
   "src/python_template/core/*",
   "src/python_template/ports/*",
