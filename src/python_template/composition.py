@@ -19,10 +19,13 @@ from python_template.adapters.memory_locale import MemoryLocale
 from python_template.adapters.memory_object_store import MemoryObjectStore
 from python_template.adapters.memory_store import MemoryStore
 from python_template.adapters.sqlite_sql import SqliteSql
+from python_template.adapters.sqlmodel_persistence import SqlModelPersistence
 from python_template.adapters.system_clock import SystemClock
 from python_template.adapters.vault_shape_secrets import VaultShapeSecrets
 from python_template.core.errors import AppError, BadInputError, MissingError
 from python_template.core.messages import EN
+from python_template.inbound.api import ApiDeps, create_app
+from python_template.inbound.api import run as run_api
 from python_template.inbound.cli import Deps, fallback_message, run
 from python_template.ports.completion_port import CompletionPort
 from python_template.ports.locale_port import LocalePort
@@ -141,3 +144,18 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(fallback_message(error), file=sys.stderr)
         return error.exit_code
     return run(argv, deps)
+
+
+def serve_api(env: Mapping[str, str]) -> None:
+    """Console entry point for the FastAPI inbound adapter."""
+    from sqlalchemy import create_engine
+
+    database_url = _required(env, "DATABASE_URL")
+    engine = create_engine(database_url)
+    app = create_app(ApiDeps(SqlModelPersistence(engine)))
+    port = int(env.get("API_PORT", "8000"))
+    run_api(app, port)
+
+
+def api_main() -> None:
+    serve_api(os.environ)

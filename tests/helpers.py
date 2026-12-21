@@ -14,6 +14,8 @@ from dataclasses import dataclass, field
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from typing import Any
 
+from python_template.ports.persistence_port import GreetingRecord as _GreetingRecord
+
 Cli = Callable[..., tuple[int, str, str]]
 ISSUER = "example-issuer"
 AUDIENCE = "example-audience"
@@ -118,3 +120,21 @@ def echo(received: Received) -> Reply:
     """Reply with the request body as the completion text."""
     response = dict(VALID_RESPONSE, text=received.body.decode())
     return 200, json.dumps(response).encode(), 0.0
+
+
+class MemoryPersistence:
+    def __init__(self) -> None:
+        self._rows: list[_GreetingRecord] = []
+
+    def save(self, record: _GreetingRecord) -> _GreetingRecord:
+        saved = _GreetingRecord(
+            len(self._rows) + 1, record.locale, record.name, record.greeting
+        )
+        self._rows.append(saved)
+        return saved
+
+    def get(self, record_id: int) -> _GreetingRecord | None:
+        return next((row for row in self._rows if row.id == record_id), None)
+
+    def list(self) -> list[_GreetingRecord]:
+        return list(self._rows)

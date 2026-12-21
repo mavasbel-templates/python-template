@@ -3,8 +3,10 @@
 Rules:
 - core imports only the standard library and core;
 - ports import only the standard library, core and ports;
-- adapters import only the standard library, core and ports (never another adapter);
-- inbound adapters import only the standard library, core and ports;
+- adapters may import ORM/framework libraries but only core/ports/persistence
+  inside the package;
+- inbound adapters may import API framework libraries but only core/ports/adapters
+  inside the package;
 - only composition.py reads the environment (os.environ, os.getenv, os.putenv);
 - no source file holds an absolute home or temporary path literal.
 """
@@ -21,9 +23,11 @@ SRC = ROOT / "src" / PACKAGE
 ALLOWED = {
     "core": {"core"},
     "ports": {"core", "ports"},
-    "adapters": {"core", "ports"},
-    "inbound": {"core", "ports"},
+    "adapters": {"core", "ports", "persistence"},
+    "inbound": {"core", "ports", "adapters"},
+    "persistence": {"persistence"},
 }
+EXTERNAL_OK = {"adapters", "inbound", "persistence"}
 ENV_NAMES = {"environ", "getenv", "putenv", "environb", "getenvb"}
 PATH_MARKERS = ("/Users/", "/private/", "/home/")
 
@@ -54,7 +58,11 @@ def check_file(path: pathlib.Path) -> list[str]:
                 failures.append(f"{where}: {layer} imports {module}")
             if layer == "adapters" and target == "adapters":
                 failures.append(f"{where}: adapter imports adapter {module}")
-        elif layer in ALLOWED and top not in sys.stdlib_module_names:
+        elif (
+            layer in ALLOWED
+            and layer not in EXTERNAL_OK
+            and top not in sys.stdlib_module_names
+        ):
             failures.append(f"{where}: {layer} imports non-stdlib {module}")
     if relative.name != "composition.py":
         for node in ast.walk(tree):

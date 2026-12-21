@@ -1,7 +1,8 @@
 # Python Template
 
 Gated Python starter with a hexagonal layout (`src` layout, `py.typed`, exact
-dependency pins, standard library only at runtime).
+dependency pins). Core and ports stay standard-library only; ORM and API
+frameworks live in adapters and the composition root.
 
 ## Quickstart
 
@@ -46,6 +47,28 @@ variable names are listed in `.env.example`:
 
 Memory backends live as long as the process.
 
+## API and persistence (SQLModel + Alembic + FastAPI)
+
+```sh
+uv sync
+uv run alembic -c persistence/alembic.ini upgrade head
+DATABASE_URL=sqlite:///./app.db uv run python-template-api
+# POST /greetings  {"name":"Ada","locale":"en"}
+# GET  /greetings/1
+# GET  /greetings
+# GET  /health
+```
+
+`PersistencePort` is the ORM-neutral outbound contract; `GreetingRecord` is its
+abstraction type. `SqlModelPersistence` maps it to the `GreetingModel` SQLModel
+entity. Alembic owns the schema under `persistence/migrations/`; FastAPI is an
+inbound adapter and can be replaced by Flask or another framework without
+changing core, ports, entities or the persistence adapter.
+
+![Architecture class diagram](docs/diagrams/architecture.svg)
+
+![Persistence request sequence](docs/diagrams/persistence-flow.svg)
+
 ## Architecture
 
 All paths are under `src/python_template/`.
@@ -56,7 +79,7 @@ All paths are under `src/python_template/`.
   bucket grammar), `core/secret.py` (self-masking `Secret`), `core/envfile.py`
   (`KEY=VALUE` parser), `core/objects.py` (entity tag), `core/completion.py`
   (request and response shapes), `core/messages.py` (embedded English messages).
-- **ports** (`typing.Protocol`): `ports/locale_port.py`, `ports/store_port.py`,
+- **ports** (`typing.Protocol`): `ports/persistence_port.py`, `ports/locale_port.py`, `ports/store_port.py`,
   `ports/secrets_port.py`, `ports/object_store_port.py`, `ports/sql_port.py`,
   `ports/token_verifier_port.py`, `ports/clock_port.py`, `ports/completion_port.py`.
 - **adapters** (one module per adapter, one port each):
@@ -67,10 +90,34 @@ All paths are under `src/python_template/`.
   `adapters/memory_object_store.py`, `adapters/sqlite_sql.py`,
   `adapters/hmac_jwt_verifier.py` (HS256 only), `adapters/system_clock.py`,
   `adapters/fixture_completion.py`, `adapters/http_completion.py` (`urllib`).
-- **inbound adapter**: `inbound/cli.py` (argument parsing, error → exit code).
+- **inbound adapters**: `inbound/cli.py` (argument parsing, error → exit code) and `inbound/api.py` (FastAPI routes).
 - **composition root**: `composition.py` (the only module that reads the
-  environment); `__main__.py` delegates to it.
+  environment); `__main__.py` delegates to it and `api_main()` starts the API.
+- **persistence**: `src/python_template/persistence/models.py` (SQLModel entity),
+  `persistence/alembic.ini`, `persistence/migrations/` (Alembic schema).
 - **bundles**: `locales/en.json`, `locales/es.json`.
+
+## Recommendations
+
+- Keep domain rules in `core/` and expose them through application use cases.
+- Add a capability by defining a port first, then an adapter; never import SQLModel,
+  SQLAlchemy or FastAPI from `core/` or `ports/`.
+- Use Alembic migrations for every schema change; do not use `create_all` in
+  production.
+- Keep secrets in `SecretsPort`; never put credentials in `DATABASE_URL` examples
+  or commit `.env` files.
+- To add Flask or another web framework, add an inbound adapter that calls the
+  same ports and reuse the contract tests in `tests/component/test_persistence_api.py`.
+
+## Troubleshooting
+
+- `missing configuration: DATABASE_URL`: export `DATABASE_URL` before starting
+  the API.
+- `no such table: greetings`: run `uv run alembic -c persistence/alembic.ini upgrade head`.
+- `422` on `POST /greetings`: the name is blank or missing.
+- `404` on `GET /greetings/{id}`: no persisted record has that id.
+- API import error after reinstalling: run `uv sync` and use the
+  `python-template-api` entry point from the virtual environment.
 
 ## Tests
 

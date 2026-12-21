@@ -5,10 +5,16 @@ description = "Gated Python starter template (placeholder)"
 readme = "README.md"
 license = { text = "Apache-2.0" }
 requires-python = ">=3.15,<3.16"
-dependencies = []
+dependencies = [
+    "alembic==1.20.1",
+    "fastapi==0.168.3",
+    "sqlmodel==0.0.51",
+    "uvicorn==0.58.0",
+]
 
 [project.scripts]
 python-template = "python_template.__main__:main"
+python-template-api = "python_template.composition:api_main"
 
 [dependency-groups]
 dev = [
@@ -17,6 +23,7 @@ dev = [
   "ruff==0.17.7",
   "mypy==2.4.1",
   "mutmut==3.10.0",
+  "httpx==0.29.0",
 ]
 
 [build-system]
