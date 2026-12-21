@@ -1,9 +1,9 @@
 """Mutation gate: `python scripts/mutation.py`.
 
 mutmut reads one [tool.mutmut] table, so the gate runs in a temporary copy of
-src/, tests/ and pyproject.toml whose table mutates core, ports and adapters and
-selects the unit and component suites together as the killing tests. Passes only
-at a 100 % score:
+src/, tests/ and pyproject.toml whose table mutates core, ports, application,
+persistence and adapters and selects the unit and component suites together as
+the killing tests. Passes only at a 100 % score:
 (killed + timeout) / (killed + timeout + survived + no tests + suspicious + segfault).
 """
 
@@ -19,7 +19,10 @@ import tempfile
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PACKAGE = "src/python_template"
 TEST_SELECTION = ["tests/unit", "tests/component"]
-ONLY_MUTATE = [f"{PACKAGE}/{layer}/*" for layer in ("core", "ports", "adapters")]
+ONLY_MUTATE = [
+    f"{PACKAGE}/{layer}/*"
+    for layer in ("core", "ports", "application", "persistence", "adapters")
+]
 FAILING = ("survived", "no_tests", "suspicious", "segfault")
 
 

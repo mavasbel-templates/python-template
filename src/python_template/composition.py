@@ -19,14 +19,15 @@ from python_template.adapters.memory_locale import MemoryLocale
 from python_template.adapters.memory_object_store import MemoryObjectStore
 from python_template.adapters.memory_store import MemoryStore
 from python_template.adapters.sqlite_sql import SqliteSql
-from python_template.adapters.sqlmodel_persistence import SqlModelPersistence
 from python_template.adapters.system_clock import SystemClock
 from python_template.adapters.vault_shape_secrets import VaultShapeSecrets
+from python_template.application.greetings import GreetingService
 from python_template.core.errors import AppError, BadInputError, MissingError
 from python_template.core.messages import EN
 from python_template.inbound.api import ApiDeps, create_app
 from python_template.inbound.api import run as run_api
 from python_template.inbound.cli import Deps, fallback_message, run
+from python_template.persistence.sqlmodel_persistence import SqlModelPersistence
 from python_template.ports.completion_port import CompletionPort
 from python_template.ports.locale_port import LocalePort
 from python_template.ports.object_store_port import ObjectStorePort
@@ -132,8 +133,9 @@ def build(env: Mapping[str, str]) -> Deps:
         }
         return _select(env, "COMPLETION_BACKEND", choices)
 
-    accepted = [env[name] for name in ("APP_LOCALE", "LC_ALL", "LANG") if name in env]
-    return Deps(locale(), accepted, store, secrets, objects, sql, tokens, completion)
+    return Deps(
+        locale(), _accepted(env), store, secrets, objects, sql, tokens, completion
+    )
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -146,16 +148,40 @@ def main(argv: Sequence[str] | None = None) -> int:
     return run(argv, deps)
 
 
-def serve_api(env: Mapping[str, str]) -> None:
-    """Console entry point for the FastAPI inbound adapter."""
+def _accepted(env: Mapping[str, str]) -> list[str]:
+    return [env[name] for name in ("APP_LOCALE", "LC_ALL", "LANG") if name in env]
+
+
+def build_greetings(env: Mapping[str, str]) -> GreetingService:
+    """Wire the greeting use case with SQLModel persistence and the locale port."""
     from sqlalchemy import create_engine
 
     database_url = _required(env, "DATABASE_URL")
     engine = create_engine(database_url)
-    app = create_app(ApiDeps(SqlModelPersistence(engine)))
-    port = int(env.get("API_PORT", "8000"))
+    locale_env = {"LOCALE_BACKEND": env.get("LOCALE_BACKEND", "file")}
+    if env.get("LOCALE_DIR"):
+        locale_env["LOCALE_DIR"] = env["LOCALE_DIR"]
+    return GreetingService(
+        persistence=SqlModelPersistence(engine),
+        locale=build(locale_env).locale,
+        accepted=_accepted(env),
+    )
+
+
+def serve_api(env: Mapping[str, str]) -> None:
+    """Console entry point for the FastAPI inbound adapter."""
+    service = build_greetings(env)
+    app = create_app(ApiDeps(service))
+    try:
+        port = int(env.get("API_PORT", "8000"))
+    except ValueError:
+        raise BadInputError("error.invalid_config", name="API_PORT") from None
     run_api(app, port)
 
 
 def api_main() -> None:
-    serve_api(os.environ)
+    try:
+        serve_api(os.environ)
+    except AppError as error:
+        print(fallback_message(error), file=sys.stderr)
+        raise SystemExit(error.exit_code) from None

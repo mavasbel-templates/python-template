@@ -27,5 +27,6 @@
   "error.malformed_fixture": "error: fixture mal formado en la línea {line}",
   "error.no_fixture_match": "error: ningún fixture coincide con la indicación",
   "error.missing_config": "error: falta la configuración: {name}",
-  "error.invalid_config": "error: configuración no válida: {name}"
+  "error.invalid_config": "error: configuración no válida: {name}",
+  "error.not_found": "error: registro no encontrado"
 }

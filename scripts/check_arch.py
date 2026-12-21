@@ -3,10 +3,12 @@
 Rules:
 - core imports only the standard library and core;
 - ports import only the standard library, core and ports;
-- adapters may import ORM/framework libraries but only core/ports/persistence
-  inside the package;
-- inbound adapters may import API framework libraries but only core/ports/adapters
-  inside the package;
+- application use cases import only core and ports;
+- adapters import only the standard library, core, ports and persistence;
+- inbound adapters may import API framework libraries but only core, ports,
+  application and adapters inside the package;
+- persistence imports only the standard library, core, ports and persistence;
+- ORM/framework imports stay out of core, ports and application;
 - only composition.py reads the environment (os.environ, os.getenv, os.putenv);
 - no source file holds an absolute home or temporary path literal.
 """
@@ -23,9 +25,10 @@ SRC = ROOT / "src" / PACKAGE
 ALLOWED = {
     "core": {"core"},
     "ports": {"core", "ports"},
+    "application": {"core", "ports"},
     "adapters": {"core", "ports", "persistence"},
-    "inbound": {"core", "ports", "adapters"},
-    "persistence": {"persistence"},
+    "inbound": {"core", "ports", "application", "adapters"},
+    "persistence": {"core", "ports", "persistence"},
 }
 EXTERNAL_OK = {"adapters", "inbound", "persistence"}
 ENV_NAMES = {"environ", "getenv", "putenv", "environb", "getenvb"}

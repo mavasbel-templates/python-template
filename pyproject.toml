@@ -71,5 +71,7 @@ pytest_add_cli_args_test_selection = ["tests/unit", "tests/component"]
 only_mutate = [
   "src/python_template/core/*",
   "src/python_template/ports/*",
+  "src/python_template/application/*",
+  "src/python_template/persistence/*",
   "src/python_template/adapters/*",
 ]

@@ -34,4 +34,5 @@ EN: dict[str, str] = {
     "error.no_fixture_match": "error: no fixture matches the prompt",
     "error.missing_config": "error: missing configuration: {name}",
     "error.invalid_config": "error: invalid configuration: {name}",
+    "error.not_found": "error: record not found",
 }
