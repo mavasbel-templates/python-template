@@ -10,6 +10,7 @@ Rules:
 - persistence imports only the standard library, core, ports and persistence;
 - ORM/framework imports stay out of core, ports and application;
 - only composition.py reads the environment (os.environ, os.getenv, os.putenv);
+- imports are absolute within the `python_template` package; relative imports are rejected;
 - no source file holds an absolute home or temporary path literal.
 """
 
@@ -51,6 +52,9 @@ def check_file(path: pathlib.Path) -> list[str]:
     source = path.read_text(encoding="utf-8")
     tree = ast.parse(source)
     failures: list[str] = []
+    for node in ast.walk(tree):
+        if isinstance(node, ast.ImportFrom) and node.level:
+            failures.append(f"{relative}:{node.lineno}: relative import forbidden")
     for lineno, module in imported_modules(tree):
         top = module.split(".")[0]
         where = f"{relative}:{lineno}"

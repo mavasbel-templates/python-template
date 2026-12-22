@@ -238,7 +238,7 @@ uv run coverage run -m pytest tests/e2e
 uv run coverage report                     # 100 % line + branch over src, e2e tier alone
 uv run pytest tests/component tests/live
 uv run python scripts/mutation.py          # 100 % mutation score, unit + component tests
-uv run python scripts/check_arch.py        # framework/ORM imports stay in allowed layers
+uv run python scripts/check_arch.py        # layer/ORM boundaries and no relative imports
 bash scripts/check_secrets.sh              # secret and absolute-path findings: 0
 uv run python scripts/check_readme.py      # README sections, links, diagram sources/exports
 ```
