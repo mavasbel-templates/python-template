@@ -10,7 +10,7 @@ Rules:
 - persistence imports only the standard library, core, ports and persistence;
 - ORM/framework imports stay out of core, ports and application;
 - only composition.py reads the environment (os.environ, os.getenv, os.putenv);
-- imports are absolute within the `python_template` package; relative imports are rejected;
+- imports are absolute within the `python_template` package; relative imports fail;
 - no source file holds an absolute home or temporary path literal.
 """
 
